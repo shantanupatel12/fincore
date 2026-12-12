@@ -1,4 +1,4 @@
-# Assessment 11 — Secure financial CI/CD
+﻿# Assessment 11 â€” Secure financial CI/CD
 
 **Asked:** Pipelines with tests, dependency and secret scanning, image scanning, signed artifacts, staging validation, approvals, rollback.
 
@@ -9,7 +9,7 @@
 Push to GitHub and read the Actions tab
 
 ## Evidence
-**Not run yet.** Locally verified the same commands: typecheck, 65 API tests with coverage, incident drill, `npm audit --omit=dev` (0 vulnerabilities api and web), web tests and build, 10 pytest.
+**All 4 jobs green on the first push (commit c69f091), confirmed in the GitHub Actions tab.** The same commands were also verified locally: typecheck, 65 API tests with coverage, incident drill, `npm audit --omit=dev` (0 vulnerabilities api and web), web tests and build, 10 pytest.
 
 ## Honest status (core): **Partial**
 Jobs: API (typecheck, tests+coverage, incident drill, dependency audit), web (tsc, tests, build), analytics (pytest), docker-build. **Missing:** secret scanning, image scanning, signed artifacts, staging, approvals, rollback, deployment job.

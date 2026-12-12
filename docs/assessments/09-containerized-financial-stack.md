@@ -1,4 +1,4 @@
-# Assessment 09 — Containerized financial stack
+﻿# Assessment 09 â€” Containerized financial stack
 
 **Asked:** Dockerize frontend, API, analytics, database, cache and workers with non-root users, private networking, health checks, persistent storage, secret injection.
 
@@ -9,7 +9,7 @@
 `docker compose up --build` (needs `.env`)
 
 ## Evidence
-**Not verified:** the Docker daemon was not available where this was built, so the images were never built or started by me. The CI `docker-build` job is the first real check.
+The CI `docker-build` job built all three images successfully on the first push. **Not verified:** I have not started the containers or run `docker compose up` end to end.
 
 ## Honest status (core): **Partial**
 Three Dockerfiles (non-root user, HEALTHCHECK), compose with Postgres volume and health-gated start, secrets required from `.env` (compose fails if missing). **Missing:** cache and worker services (no Redis), isolated multiple networks, resource limits.

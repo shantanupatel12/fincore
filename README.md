@@ -1,4 +1,4 @@
-# FinCore — simulated digital wallet and payment platform
+﻿# FinCore â€” simulated digital wallet and payment platform
 
 > **Simulated money only.** No real payment provider, no real funds, synthetic data. Educational project.
 
@@ -18,7 +18,7 @@ Full table with evidence: **[docs/REQUIREMENTS_CHECKLIST.md](docs/REQUIREMENTS_C
 
 - **Complete (tested):** double-entry ledger, immutability triggers, balance constraints, atomic transfers, idempotency, row locking, refunds, reversals, webhooks (signature, replay, dedupe), disputes, statements, JWT auth, 5 roles, simulated MFA, step-up re-auth, Python Decimal calculators, dashboard, incident drill.
 - **Mocked:** payment provider and webhooks (our own simulator), MFA (TOTP-style code is shown by a dev-only endpoint), AI model (deterministic rule-based provider; an OpenAI-compatible provider exists but is **not** exercised by tests).
-- **Partial:** transfer state machine (enforced by DB trigger; the app currently creates transfers directly as `completed`), AI extensions (see assessments), Docker (files written, **images not built in my environment**), CI (workflow written, **not yet run on GitHub**), deployment (not deployed yet).
+- **Partial:** transfer state machine (enforced by DB trigger; the app currently creates transfers directly as `completed`), AI extensions (see assessments), Docker (the three images **build in CI**; I have not run the full compose stack myself), CI (4 jobs green on first push; no secret or image scanning, no deploy job), deployment (not deployed yet).
 - **Missing:** Redis/BullMQ queues, email/SMS sandbox, pgvector retrieval, MCP server, LangGraph graph, encrypted backups + restore drill, refresh tokens, analytics service is **not called by the API yet**.
 
 ## Run it locally
@@ -48,7 +48,7 @@ cd services/analytics && pip install -r requirements.txt && uvicorn app.main:app
 Or everything with Docker (`docker compose up --build`, needs `POSTGRES_PASSWORD`, `JWT_SECRET`, `WEBHOOK_SIGNING_SECRET` in `.env`).
 
 **Demo accounts** (created by `db:seed`; password = the `SEED_DEMO_PASSWORD` you chose, never written in the repo):
-`alice@` and `bob@` (customer), `support@`, `ops@`, `finance@`, `admin@` — all `@fincore.demo`.
+`alice@` and `bob@` (customer), `support@`, `ops@`, `finance@`, `admin@` â€” all `@fincore.demo`.
 
 ## Tests and real results
 
@@ -75,7 +75,7 @@ Results captured on 2026-12-12 (full output in [`docs/evidence/`](docs/evidence/
 
 The web UI was also driven end to end in a real browser (login, transfer, AI proposal approve, webhook replay, ops view) against the real API. That browser script is **not** committed as an automated test, so it is not counted above.
 
-**GitHub Actions has not run yet** for this repository. Do not treat CI as green until the Actions tab shows it.
+**GitHub Actions:** on the first push (commit c69f091) all four jobs passed: api (typecheck, tests with coverage, incident drill, dependency audit), web, analytics and docker-build (the three images build). Not covered by CI: running the containers, deployment, secret or image scanning.
 
 ## Environment variables
 
@@ -85,7 +85,7 @@ See [`.env.example`](.env.example) (every variable is documented there). Secrets
 
 - **Money is never a float.** `NUMERIC(20,4)` in the database, decimal strings in JSON and TypeScript, Python `Decimal` with banker's rounding. JSON numbers with decimals are rejected.
 - **The database is the last line of defence:** append-only ledger (triggers), deferred trigger that rejects unbalanced transactions, `CHECK (balance >= 0)` on wallets, illegal state transitions rejected.
-- **Concurrency:** `SELECT … FOR UPDATE` on both accounts in id order (no deadlocks), balance checked *after* the lock.
+- **Concurrency:** `SELECT â€¦ FOR UPDATE` on both accounts in id order (no deadlocks), balance checked *after* the lock.
 - **Idempotency:** `(user_id, key)` primary key plus request hash; 20 parallel identical requests produce one transfer.
 - **AI cannot move money:** it can only create a *pending proposal*; approval is a separate endpoint needing a fresh password check.
 
