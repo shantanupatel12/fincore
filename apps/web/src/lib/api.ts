@@ -12,6 +12,10 @@ export const setToken = (t: string | null) => {
 };
 export const loadToken = () => { try { token = sessionStorage.getItem('fc_token'); } catch { token = null; } return token; };
 
+// Called when an authenticated request gets 401 (expired or revoked token), so the app can return to the login screen.
+let onUnauthorized: (() => void) | null = null;
+export const setUnauthorizedHandler = (fn: (() => void) | null) => { onUnauthorized = fn; };
+
 export const newKey = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; key?: string; reauth?: string } = {}): Promise<T> {
@@ -27,6 +31,11 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && token && !path.startsWith('/auth/login') && !path.startsWith('/auth/register') && !path.startsWith('/auth/mfa')) {
+    setToken(null);
+    onUnauthorized?.();
+    throw new ApiError(401, 'SESSION_EXPIRED', 'Your session expired. Please sign in again.');
+  }
   if (!res.ok) throw new ApiError(res.status, data?.error?.code || 'ERROR', data?.error?.message || `Request failed (${res.status})`, data?.error?.requestId);
   return data as T;
 }

@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { api, ApiError, loadToken, money, newKey, setToken } from '@/lib/api';
+import { api, ApiError, loadToken, money, newKey, setToken, setUnauthorizedHandler } from '@/lib/api';
 
 type Tab = 'wallet' | 'payments' | 'disputes' | 'assistant' | 'ops';
 const STAFF = ['support_agent', 'operations_analyst', 'finance_admin', 'platform_admin'];
@@ -14,6 +14,12 @@ export default function Home() {
   const [user, setUser] = useState<any>(null);
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>('wallet');
+  const [expired, setExpired] = useState(false);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => { setUser(null); setExpired(true); });
+    return () => setUnauthorizedHandler(null);
+  }, []);
 
   useEffect(() => {
     if (!loadToken()) { setReady(true); return; }
@@ -21,7 +27,7 @@ export default function Home() {
   }, []);
 
   if (!ready) return <main><p className="muted">Loading…</p></main>;
-  if (!user) return <main><Login onDone={setUser} /></main>;
+  if (!user) return <main><Login onDone={(u) => { setExpired(false); setUser(u); }} expired={expired} /></main>;
   const staff = STAFF.includes(user.role);
   const tabs: [Tab, string][] = [['wallet', 'Wallet'], ['payments', 'Payments'], ['disputes', 'Disputes'], ...(user.role === 'customer' ? [['assistant', 'Assistant'] as [Tab, string]] : []), ...(staff ? [['ops', 'Operations'] as [Tab, string]] : [])];
   return (
@@ -43,7 +49,7 @@ export default function Home() {
   );
 }
 
-function Login({ onDone }: { onDone: (u: any) => void }) {
+function Login({ onDone, expired }: { onDone: (u: any) => void; expired?: boolean }) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [f, setF] = useState({ email: '', password: '', fullName: '', code: '' });
   const [mfaToken, setMfaToken] = useState<string | null>(null);
@@ -75,7 +81,7 @@ function Login({ onDone }: { onDone: (u: any) => void }) {
         </>)}
         <button className="primary" disabled={busy}>{busy ? 'Please wait…' : mfaToken ? 'Verify' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
       </form>
-      <Msg e={err} />
+      <Msg e={err || (expired ? 'Your session expired. Please sign in again.' : '')} />
       {!mfaToken && <p className="muted"><button className="ghost" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setErr(''); }}>{mode === 'login' ? 'Create an account' : 'I already have an account'}</button></p>}
     </div>
   );

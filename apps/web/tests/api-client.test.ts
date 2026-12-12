@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { money, newKey, ApiError } from '../src/lib/api';
+import { describe, it, expect, vi } from 'vitest';
+import { money, newKey, ApiError, api, setToken, setUnauthorizedHandler } from '../src/lib/api';
 
 describe('money formatting (display only, string based)', () => {
   it('groups thousands and keeps 2 decimals without using floats', () => {
@@ -26,5 +26,25 @@ describe('ApiError', () => {
   it('keeps status, code and request id for support', () => {
     const e = new ApiError(403, 'STEP_UP_REQUIRED', 'confirm', 'req-1');
     expect([e.status, e.code, e.requestId]).toEqual([403, 'STEP_UP_REQUIRED', 'req-1']);
+  });
+});
+
+describe('expired session handling', () => {
+  const reply = (status: number, body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
+  it('returns to login when an authenticated request gets 401', async () => {
+    setToken('old-token');
+    const handler = vi.fn(); setUnauthorizedHandler(handler);
+    vi.stubGlobal('fetch', reply(401, { error: { code: 'UNAUTHORIZED', message: 'Invalid or expired token' } }));
+    await expect(api('/accounts')).rejects.toMatchObject({ status: 401, code: 'SESSION_EXPIRED' });
+    expect(handler).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals(); setUnauthorizedHandler(null);
+  });
+  it('keeps the normal error for a wrong password at login', async () => {
+    setToken('old-token');
+    const handler = vi.fn(); setUnauthorizedHandler(handler);
+    vi.stubGlobal('fetch', reply(401, { error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' } }));
+    await expect(api('/auth/login', { method: 'POST', body: {} })).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    expect(handler).not.toHaveBeenCalled();
+    vi.unstubAllGlobals(); setUnauthorizedHandler(null); setToken(null);
   });
 });
