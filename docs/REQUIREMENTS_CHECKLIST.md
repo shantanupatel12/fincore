@@ -1,4 +1,4 @@
-﻿# Requirement checklist (status verified against code and tests, 2026-12-12)
+# Requirement checklist (status verified against code and tests, 2026-12-12)
 
 Legend: **Complete** = implemented and covered by a passing automated test or runnable script. **Partial** = some of it works. **Mocked** = simulated on purpose. **Missing** = not built.
 
@@ -7,12 +7,12 @@ Legend: **Complete** = implemented and covered by a passing automated test or ru
 | 1 | Backend Node + Express + **TypeScript** | Complete (non-strict: `noImplicitAny` off) | `apps/api/tsconfig.json`, `tsc --noEmit` = 0 errors |
 | 1 | Next.js frontend, Zod, Vitest, GitHub Actions | Complete (CI green on first push) | `apps/web`, `.github/workflows/ci.yml` |
 | 2 | Double-entry ledger, immutable entries | Complete | `001_core_ledger.sql`, test "ledger entries cannot be updated or deleted" |
-| 2 | NUMERIC precision, no floats | Complete | `NUMERIC(20,4)`, `parseAmount`, tests "rejects floatsâ€¦", Python Decimal tests |
-| 2 | Balance constraints, UPDATE/DELETE triggers | Complete | tests "unbalanced transaction cannot be committed", "wallet cannot go negativeâ€¦" |
+| 2 | NUMERIC precision, no floats | Complete | `NUMERIC(20,4)`, `parseAmount`, tests "rejects floats…", Python Decimal tests |
+| 2 | Balance constraints, UPDATE/DELETE triggers | Complete | tests "unbalanced transaction cannot be committed", "wallet cannot go negative…" |
 | 2 | Traceable transactions | Complete | `audit_log`, request IDs, `ledger_transactions.requestId` linkage, audit tests |
 | 3 | Atomic transfers, idempotency, row locks | Complete | engine tests incl. 20 parallel same-key requests; mutation check (removing `FOR UPDATE` fails 2 tests) |
-| 3 | Transfer **state machine** | **Partial** | DB trigger enforces pendingâ†’completed/failed, completedâ†’reversed (tested). App flows create transfers directly as `completed`; no endpoint creates `pending` transfers |
-| 3 | Insufficient-funds protection | Complete | tests "refuses insufficient fundsâ€¦", boundary test |
+| 3 | Transfer **state machine** | **Partial** | DB trigger enforces pending→completed/failed, completed→reversed (tested). App flows create transfers directly as `completed`; no endpoint creates `pending` transfers |
+| 3 | Insufficient-funds protection | Complete | tests "refuses insufficient funds…", boundary test |
 | 3 | Refunds and reversals | Complete | reversal tests (incl. concurrent), refund tests (partial, full, over-refund) |
 | 3 | Accounts, wallets, beneficiaries, payment intents, disputes, statements | Complete (statements JSON + CSV) | `api.test.ts` |
 | 3 | REST APIs with Zod validation | Complete | `src/routes/*`, validation tests |

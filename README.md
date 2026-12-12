@@ -1,4 +1,4 @@
-﻿# FinCore â€” simulated digital wallet and payment platform
+# FinCore — simulated digital wallet and payment platform
 
 > **Simulated money only.** No real payment provider, no real funds, synthetic data. Educational project.
 
@@ -48,7 +48,7 @@ cd services/analytics && pip install -r requirements.txt && uvicorn app.main:app
 Or everything with Docker (`docker compose up --build`, needs `POSTGRES_PASSWORD`, `JWT_SECRET`, `WEBHOOK_SIGNING_SECRET` in `.env`).
 
 **Demo accounts** (created by `db:seed`; password = the `SEED_DEMO_PASSWORD` you chose, never written in the repo):
-`alice@` and `bob@` (customer), `support@`, `ops@`, `finance@`, `admin@` â€” all `@fincore.demo`.
+`alice@` and `bob@` (customer), `support@`, `ops@`, `finance@`, `admin@` — all `@fincore.demo`.
 
 ## Tests and real results
 
@@ -85,7 +85,7 @@ See [`.env.example`](.env.example) (every variable is documented there). Secrets
 
 - **Money is never a float.** `NUMERIC(20,4)` in the database, decimal strings in JSON and TypeScript, Python `Decimal` with banker's rounding. JSON numbers with decimals are rejected.
 - **The database is the last line of defence:** append-only ledger (triggers), deferred trigger that rejects unbalanced transactions, `CHECK (balance >= 0)` on wallets, illegal state transitions rejected.
-- **Concurrency:** `SELECT â€¦ FOR UPDATE` on both accounts in id order (no deadlocks), balance checked *after* the lock.
+- **Concurrency:** `SELECT … FOR UPDATE` on both accounts in id order (no deadlocks), balance checked *after* the lock.
 - **Idempotency:** `(user_id, key)` primary key plus request hash; 20 parallel identical requests produce one transfer.
 - **AI cannot move money:** it can only create a *pending proposal*; approval is a separate endpoint needing a fresh password check.
 

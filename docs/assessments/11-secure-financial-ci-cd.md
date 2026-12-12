@@ -1,4 +1,4 @@
-﻿# Assessment 11 â€” Secure financial CI/CD
+# Assessment 11 — Secure financial CI/CD
 
 **Asked:** Pipelines with tests, dependency and secret scanning, image scanning, signed artifacts, staging validation, approvals, rollback.
 

@@ -1,4 +1,4 @@
-﻿# Assessment 09 â€” Containerized financial stack
+# Assessment 09 — Containerized financial stack
 
 **Asked:** Dockerize frontend, API, analytics, database, cache and workers with non-root users, private networking, health checks, persistent storage, secret injection.
 
