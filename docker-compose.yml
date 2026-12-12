@@ -1,0 +1,40 @@
+# Local stack: Postgres + API + analytics + web.  Copy .env.example to .env first.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: fincore
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: fincore
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fincore"]
+      interval: 5s
+      retries: 10
+  api:
+    build: ./apps/api
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://fincore:${POSTGRES_PASSWORD}@db:5432/fincore
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      WEBHOOK_SIGNING_SECRET: ${WEBHOOK_SIGNING_SECRET:?set WEBHOOK_SIGNING_SECRET in .env}
+      CORS_ORIGIN: http://localhost:3000
+      NODE_ENV: production
+      ALLOW_PAYMENT_SIMULATOR: "true"
+      PORT: "4000"
+    ports: ["4000:4000"]
+  analytics:
+    build: ./services/analytics
+    environment:
+      ANALYTICS_SERVICE_KEY: ${ANALYTICS_SERVICE_KEY:-}
+    ports: ["8000:8000"]
+  web:
+    build:
+      context: ./apps/web
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:4000
+    depends_on: [api]
+    ports: ["3000:3000"]
+volumes:
+  pgdata:
