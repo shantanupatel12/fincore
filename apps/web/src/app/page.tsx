@@ -1,10 +1,9 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, loadToken, money, newKey, setToken, setUnauthorizedHandler } from '@/lib/api';
+import { DemoAccess, DemoState, DemoStatus, ROLE_LABEL } from '@/components/DemoAccess';
 
 type Tab = 'wallet' | 'payments' | 'disputes' | 'assistant' | 'ops';
-const ROLE_LABEL: Record<string, string> = { customer: 'Customer', support_agent: 'Support agent', operations_analyst: 'Operations analyst', finance_admin: 'Finance admin', platform_admin: 'Platform admin' };
-type Demo = { enabled: boolean; personas: { key: string; role: string; name: string; blurb: string }[] };
 const STAFF = ['support_agent', 'operations_analyst', 'finance_admin', 'platform_admin'];
 
 function Msg({ e, ok }: { e?: string; ok?: string }) {
@@ -17,8 +16,15 @@ export default function Home() {
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>('wallet');
   const [expired, setExpired] = useState(false);
-  const [demo, setDemo] = useState<Demo>({ enabled: false, personas: [] });
-  useEffect(() => { api('/auth/demo').then(setDemo).catch(() => { /* demo login is optional */ }); }, []);
+  const [demo, setDemo] = useState<DemoState>({ enabled: false, personas: [] });
+  const [demoStatus, setDemoStatus] = useState<DemoStatus>('loading');
+  const loadDemo = useCallback(() => {
+    setDemoStatus('loading');
+    api<DemoState>('/auth/demo')
+      .then((d) => { setDemo(d); setDemoStatus('ready'); })
+      .catch(() => setDemoStatus('error'));
+  }, []);
+  useEffect(() => { loadDemo(); }, [loadDemo]);
   const demoSignIn = async (persona: string) => {
     const r = await api('/auth/demo-login', { method: 'POST', body: { persona } });
     setToken(r.accessToken); setExpired(false); setUser(r.user); setTab('wallet');
@@ -35,7 +41,7 @@ export default function Home() {
   }, []);
 
   if (!ready) return <main><p className="muted">Loading…</p></main>;
-  if (!user) return <main><Login onDone={(u) => { setExpired(false); setUser(u); }} expired={expired} demo={demo} onDemo={demoSignIn} /></main>;
+  if (!user) return <main><Login onDone={(u) => { setExpired(false); setUser(u); }} expired={expired} demo={demo} demoStatus={demoStatus} onRetryDemo={loadDemo} onDemo={demoSignIn} /></main>;
   const staff = STAFF.includes(user.role);
   // Demo accounts are shared, so signing out only clears this browser instead of revoking everyone's session.
   const isDemo = String(user.email || '').endsWith('@fincore.demo');
@@ -66,7 +72,7 @@ export default function Home() {
   );
 }
 
-function Login({ onDone, expired, demo, onDemo }: { onDone: (u: any) => void; expired?: boolean; demo: Demo; onDemo: (persona: string) => Promise<void> }) {
+function Login({ onDone, expired, demo, demoStatus, onRetryDemo, onDemo }: { onDone: (u: any) => void; expired?: boolean; demo: DemoState; demoStatus: DemoStatus; onRetryDemo: () => void; onDemo: (persona: string) => Promise<void> }) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [f, setF] = useState({ email: '', password: '', fullName: '', code: '' });
   const [mfaToken, setMfaToken] = useState<string | null>(null);
@@ -103,18 +109,8 @@ function Login({ onDone, expired, demo, onDemo }: { onDone: (u: any) => void; ex
         <button className="primary" disabled={busy}>{busy ? 'Please wait…' : mfaToken ? 'Verify' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
       </form>
       <Msg e={err || (expired ? 'Your session expired. Please sign in again.' : '')} />
-      {demo.enabled && !mfaToken && (
-        <div className="demo">
-          <h2>Try a demo account</h2>
-          <p className="muted">One click, no password. Simulated money only. {busy ? 'Signing in… the free server can take up to 50 seconds to wake up.' : 'Pick a role to see what it can do.'}</p>
-          <div className="demo-grid">
-            {demo.personas.map((p) => (
-              <button key={p.key} type="button" className="ghost demo-btn" disabled={busy} onClick={() => tryDemo(p.key)}>
-                <strong>{p.name}</strong><span className="pill">{ROLE_LABEL[p.role] || p.role}</span><span className="muted">{p.blurb}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+      {mode === 'login' && !mfaToken && (
+        <DemoAccess mode={mode} demo={demo} status={demoStatus} busy={busy} onSelect={tryDemo} onRetry={onRetryDemo} />
       )}
       {!mfaToken && <p className="muted"><button className="ghost" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setErr(''); }}>{mode === 'login' ? 'Create an account' : 'I already have an account'}</button></p>}
     </div>

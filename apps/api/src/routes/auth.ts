@@ -89,12 +89,18 @@ export function authRoutes(cfg) {
   // Optional demo login. Disabled unless DEMO_LOGIN_ENABLED=true. It only works for the six fixed @fincore.demo accounts,
   // which hold simulated money. It skips the password on purpose, so it must never be switched on for real users.
   const demoLimiter = createRateLimiter({ max: 30, code: 'DEMO_RATE_LIMITED' });
+  (r as any).demoLimiter = demoLimiter;
   r.get('/demo', (_req, res) => {
-    res.json({ enabled: cfg.demoLoginEnabled, personas: cfg.demoLoginEnabled ? DEMO_PERSONAS.map(({ key, role, name, blurb }) => ({ key, role, name, blurb })) : [] });
+    res.json({
+      enabled: cfg.demoLoginEnabled,
+      personas: cfg.demoLoginEnabled ? DEMO_PERSONAS.map(({ key, role, email, name, blurb }) => ({ key, role, email, name, blurb })) : [],
+    });
   });
-  r.post('/demo-login', demoLimiter, async (req, res, next) => {
+  r.post('/demo-login', (req, res, next) => {
+    if (!cfg.demoLoginEnabled) return next(new AppError(404, 'NOT_FOUND', 'Not found'));
+    return demoLimiter(req, res, next);
+  }, async (req, res, next) => {
     try {
-      if (!cfg.demoLoginEnabled) throw new AppError(404, 'NOT_FOUND', 'Not found');
       const { persona } = parse(z.object({ persona: z.enum(DEMO_KEYS) }), req.body);
       await ensureDemoDataOnce(cfg.demoPassword);
       const email = DEMO_PERSONAS.find((p) => p.key === persona)!.email;

@@ -30,6 +30,7 @@ describe('demo login when the deployer switches it on', () => {
     const r = await request(app).get(api('/auth/demo'));
     expect(r.body.enabled).toBe(true);
     expect(r.body.personas.map((p) => p.key)).toEqual(['alice', 'bob', 'support', 'ops', 'finance', 'admin']);
+    expect(r.body.personas.every((p) => String(p.email).endsWith('@fincore.demo'))).toBe(true);
   });
 
   it('signs in as each role with the matching role and a working token', async () => {
@@ -140,5 +141,61 @@ describe('demo account security', () => {
       .set('Authorization', `Bearer ${okLogin.body.accessToken}`)
       .send({ password: deployerPw });
     expect(okReauth.status).toBe(200);
+  });
+
+  it('is idempotent when ensureDemoData runs multiple times', async () => {
+    await ensureDemoData();
+    const alice1 = await request(app).post(api('/auth/demo-login')).send({ persona: 'alice' });
+    const acc1 = await request(app).get(api('/accounts')).set('Authorization', `Bearer ${alice1.body.accessToken}`);
+    const bal1 = acc1.body.data.find((a) => a.kind === 'wallet').balance;
+
+    await ensureDemoData();
+    const alice2 = await request(app).post(api('/auth/demo-login')).send({ persona: 'alice' });
+    const acc2 = await request(app).get(api('/accounts')).set('Authorization', `Bearer ${alice2.body.accessToken}`);
+    const bal2 = acc2.body.data.find((a) => a.kind === 'wallet').balance;
+    expect(bal2).toBe(bal1);
+  });
+
+  it('isolates customer demo accounts from normal customer wallets and preserves normal signup/login', async () => {
+    app.locals.resetRateLimits();
+    const email = `normal-${Date.now()}@example.test`;
+    const password = 'normal-user-password-123';
+    const reg = await request(app).post(api('/auth/register')).send({ email, fullName: 'Real User', password });
+    expect(reg.status).toBe(201);
+    const loginRes = await request(app).post(api('/auth/login')).send({ email, password });
+    expect(loginRes.status).toBe(200);
+    const normalAcc = await request(app).get(api('/accounts')).set('Authorization', `Bearer ${loginRes.body.accessToken}`);
+    const normalWalletId = normalAcc.body.data[0].id;
+
+    const alice = await request(app).post(api('/auth/demo-login')).send({ persona: 'alice' });
+    const aliceAcc = await request(app).get(api('/accounts')).set('Authorization', `Bearer ${alice.body.accessToken}`);
+    const aliceWalletId = aliceAcc.body.data.find((a) => a.kind === 'wallet').id;
+
+    expect((await request(app).get(api(`/accounts/${normalWalletId}`)).set('Authorization', `Bearer ${alice.body.accessToken}`)).status).toBe(404);
+    const steal = await request(app)
+      .post(api('/transfers'))
+      .set('Authorization', `Bearer ${alice.body.accessToken}`)
+      .set('Idempotency-Key', `demo-steal-${Date.now()}`)
+      .send({ fromAccountId: normalWalletId, toAccountId: aliceWalletId, amount: '10' });
+    expect(steal.status).toBe(404);
+  });
+
+  it('rate limits demo-login when enabled, and keeps returning 404 when disabled', async () => {
+    const disabledApp = makeApp();
+    for (let i = 0; i < 32; i++) {
+      const res = await request(disabledApp).post(api('/auth/demo-login')).send({ persona: 'alice' });
+      expect(res.status).toBe(404);
+    }
+
+    app.locals.resetRateLimits();
+    let lastStatus = 200;
+    let lastCode = '';
+    for (let i = 0; i < 32; i++) {
+      const res = await request(app).post(api('/auth/demo-login')).send({ persona: 'alice' });
+      lastStatus = res.status;
+      lastCode = res.body?.error?.code || '';
+    }
+    expect(lastStatus).toBe(429);
+    expect(lastCode).toBe('DEMO_RATE_LIMITED');
   });
 });

@@ -9,7 +9,7 @@
 `cd apps/api && npm test`; open `/api/v1/docs`; import `docs/postman_collection.json`
 
 ## Evidence
-`docs/evidence/api-tests-and-coverage.txt`: 72 / 72 passed in prior capture (**75 API test cases currently present**, pending GitHub Actions verification on the final code); contract test checks every OpenAPI path has a real route; routes ~85% statement coverage
+`docs/evidence/api-tests-and-coverage.txt`: 72 / 72 passed in prior capture (**78 API test cases currently present**, pending GitHub Actions verification on the final code); contract test checks every OpenAPI path has a real route; routes ~85% statement coverage
 
 ## Honest status (core): **Complete**
 All listed APIs exist, Zod-validated, one error shape `{error:{code,message,requestId,details?}}`, no stack traces (tested), pagination on lists, statements JSON and CSV (CSV formula injection guarded).

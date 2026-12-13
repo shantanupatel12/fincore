@@ -85,6 +85,6 @@ export function buildApp(overrides = {}) {
     res.status(e.status).json({ error: { code: e.code, message: e.message, requestId: req.id, ...(e.details ? { details: e.details } : {}) } });
   });
 
-  app.locals.resetRateLimits = () => { globalLimiter.reset(); (auth as any).loginLimiter.reset(); };
+  app.locals.resetRateLimits = () => { globalLimiter.reset(); (auth as any).loginLimiter.reset(); (auth as any).demoLimiter.reset(); };
   return app;
 }

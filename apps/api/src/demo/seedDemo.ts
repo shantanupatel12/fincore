@@ -28,7 +28,9 @@ export async function ensureDemoData(opts: { password?: string; bumpTokens?: boo
        ON CONFLICT (email) DO UPDATE SET
          full_name=EXCLUDED.full_name,
          password_hash=EXCLUDED.password_hash,
-         role=EXCLUDED.role${bumpTokens ? ', token_version=users.token_version+1' : ''}
+         role=EXCLUDED.role,
+         mfa_enabled=FALSE,
+         mfa_secret=NULL${bumpTokens ? ', token_version=users.token_version+1' : ''}
        RETURNING id`;
     const { rows } = await pool.query(sql, [p.email, p.name, hash, p.role]);
     ids[p.email] = rows[0].id;
@@ -53,9 +55,14 @@ export async function ensureDemoData(opts: { password?: string; bumpTokens?: boo
   return DEMO_PERSONAS.length;
 }
 
-// Used by the demo login: prepares the demo data once per server process.
+// Used by the demo login: prepares the demo data once per server process (or when password config changes).
 let ready: Promise<number> | null = null;
+let readyKey: string | undefined;
 export function ensureDemoDataOnce(password?: string) {
-  ready ??= ensureDemoData({ password }).catch((e) => { ready = null; throw e; });
+  const key = password ?? '';
+  if (!ready || readyKey !== key) {
+    readyKey = key;
+    ready = ensureDemoData({ password }).catch((e) => { ready = null; readyKey = undefined; throw e; });
+  }
   return ready;
 }
