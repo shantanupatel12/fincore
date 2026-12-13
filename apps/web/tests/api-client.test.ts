@@ -47,4 +47,22 @@ describe('expired session handling', () => {
     expect(handler).not.toHaveBeenCalled();
     vi.unstubAllGlobals(); setUnauthorizedHandler(null); setToken(null);
   });
+  it('keeps the session and shows the password error when POST /auth/reauth returns 401', async () => {
+    setToken('active-token');
+    const handler = vi.fn(); setUnauthorizedHandler(handler);
+    vi.stubGlobal('fetch', reply(401, { error: { code: 'UNAUTHENTICATED', message: 'Password incorrect', requestId: 'req-reauth' } }));
+    await expect(api('/auth/reauth', { method: 'POST', body: { password: 'wrong' } }))
+      .rejects.toMatchObject({ status: 401, code: 'UNAUTHENTICATED', message: 'Password incorrect', requestId: 'req-reauth' });
+    expect(handler).not.toHaveBeenCalled();
+
+    // Protected API calls still carry the preserved session and expire normally on 401.
+    const fetchMock = reply(401, { error: { code: 'UNAUTHENTICATED', message: 'Invalid or expired token' } });
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(api('/accounts')).rejects.toMatchObject({ status: 401, code: 'SESSION_EXPIRED' });
+    expect(fetchMock).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
+      headers: expect.objectContaining({ Authorization: 'Bearer active-token' }),
+    }));
+    expect(handler).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals(); setUnauthorizedHandler(null); setToken(null);
+  });
 });

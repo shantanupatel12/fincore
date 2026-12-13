@@ -223,6 +223,60 @@
       }
     },
     {
+      "name": "GET /auth/demo",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/demo",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "demo"
+          ]
+        },
+        "description": "Is the one-click demo login enabled? Lists the demo accounts when it is"
+      }
+    },
+    {
+      "name": "POST /auth/demo-login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/demo-login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "demo-login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        },
+        "description": "Demo only: log in as one of the six fixed demo accounts without a password"
+      }
+    },
+    {
       "name": "GET /auth/me",
       "request": {
         "method": "GET",

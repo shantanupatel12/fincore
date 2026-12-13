@@ -22,6 +22,9 @@ export function loadConfig(env = process.env) {
     analyticsUrl: env.ANALYTICS_SERVICE_URL || '',
     // Demo only: lets a hosted demo (NODE_ENV=production) expose the payment simulator. Off by default.
     allowSimulator: env.ALLOW_PAYMENT_SIMULATOR === 'true',
+    // Demo only: one-click login for the six fixed demo accounts. OFF by default. Never enable on a real system.
+    demoLoginEnabled: env.DEMO_LOGIN_ENABLED === 'true',
+    demoPassword: env.SEED_DEMO_PASSWORD && env.SEED_DEMO_PASSWORD.length >= 12 ? env.SEED_DEMO_PASSWORD : undefined,
     rateLimitMax: Number(env.RATE_LIMIT_MAX || 300),
   };
 }

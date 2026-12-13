@@ -1,1 +1,1 @@
-tsc --noEmit: OK (0 errors)
+tsc exit 0

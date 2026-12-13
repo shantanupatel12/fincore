@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, loadToken, money, newKey, setToken, setUnauthorizedHandler } from '@/lib/api';
 
 type Tab = 'wallet' | 'payments' | 'disputes' | 'assistant' | 'ops';
+const ROLE_LABEL: Record<string, string> = { customer: 'Customer', support_agent: 'Support agent', operations_analyst: 'Operations analyst', finance_admin: 'Finance admin', platform_admin: 'Platform admin' };
+type Demo = { enabled: boolean; personas: { key: string; role: string; name: string; blurb: string }[] };
 const STAFF = ['support_agent', 'operations_analyst', 'finance_admin', 'platform_admin'];
 
 function Msg({ e, ok }: { e?: string; ok?: string }) {
@@ -15,6 +17,12 @@ export default function Home() {
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>('wallet');
   const [expired, setExpired] = useState(false);
+  const [demo, setDemo] = useState<Demo>({ enabled: false, personas: [] });
+  useEffect(() => { api('/auth/demo').then(setDemo).catch(() => { /* demo login is optional */ }); }, []);
+  const demoSignIn = async (persona: string) => {
+    const r = await api('/auth/demo-login', { method: 'POST', body: { persona } });
+    setToken(r.accessToken); setExpired(false); setUser(r.user); setTab('wallet');
+  };
 
   useEffect(() => {
     setUnauthorizedHandler(() => { setUser(null); setExpired(true); });
@@ -27,14 +35,23 @@ export default function Home() {
   }, []);
 
   if (!ready) return <main><p className="muted">Loading…</p></main>;
-  if (!user) return <main><Login onDone={(u) => { setExpired(false); setUser(u); }} expired={expired} /></main>;
+  if (!user) return <main><Login onDone={(u) => { setExpired(false); setUser(u); }} expired={expired} demo={demo} onDemo={demoSignIn} /></main>;
   const staff = STAFF.includes(user.role);
+  // Demo accounts are shared, so signing out only clears this browser instead of revoking everyone's session.
+  const isDemo = String(user.email || '').endsWith('@fincore.demo');
   const tabs: [Tab, string][] = [['wallet', 'Wallet'], ['payments', 'Payments'], ['disputes', 'Disputes'], ...(user.role === 'customer' ? [['assistant', 'Assistant'] as [Tab, string]] : []), ...(staff ? [['ops', 'Operations'] as [Tab, string]] : [])];
   return (
     <main>
       <div className="bar">
-        <div><h1>FinCore</h1><span className="muted">{user.full_name || user.fullName} · <span className="pill">{user.role}</span></span></div>
-        <button className="ghost" onClick={async () => { try { await api('/auth/logout-all', { method: 'POST' }); } catch { /* ignore */ } setToken(null); setUser(null); }}>Sign out</button>
+        <div><h1>FinCore</h1><span className="muted">{user.full_name || user.fullName} · <span className="pill">{ROLE_LABEL[user.role] || user.role}</span></span></div>
+        <div className="bar-actions">
+          {demo.enabled && isDemo && (<><label htmlFor="switch" className="sr">Switch demo account</label>
+            <select id="switch" className="switch" value="" onChange={(e) => { if (e.target.value) demoSignIn(e.target.value).catch(() => undefined); }}>
+              <option value="">Switch demo account…</option>
+              {demo.personas.map((p) => <option key={p.key} value={p.key}>{p.name} · {ROLE_LABEL[p.role] || p.role}</option>)}
+            </select></>)}
+          <button className="ghost" onClick={async () => { if (!isDemo) { try { await api('/auth/logout-all', { method: 'POST' }); } catch { /* ignore */ } } setToken(null); setUser(null); }}>Sign out</button>
+        </div>
       </div>
       <div className="banner" role="note">Simulated money only. This is a learning project: no real payment provider, no real funds.</div>
       <nav className="tabs" aria-label="Main navigation" role="tablist">
@@ -49,12 +66,16 @@ export default function Home() {
   );
 }
 
-function Login({ onDone, expired }: { onDone: (u: any) => void; expired?: boolean }) {
+function Login({ onDone, expired, demo, onDemo }: { onDone: (u: any) => void; expired?: boolean; demo: Demo; onDemo: (persona: string) => Promise<void> }) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [f, setF] = useState({ email: '', password: '', fullName: '', code: '' });
   const [mfaToken, setMfaToken] = useState<string | null>(null);
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value });
+  const tryDemo = async (persona: string) => {
+    setErr(''); setBusy(true);
+    try { await onDemo(persona); } catch (e) { setErr(errText(e)); setBusy(false); }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(''); setBusy(true);
@@ -70,7 +91,7 @@ function Login({ onDone, expired }: { onDone: (u: any) => void; expired?: boolea
     } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   };
   return (
-    <div className="card" style={{ maxWidth: 420, margin: '8vh auto' }}>
+    <div className="card" style={{ maxWidth: 620, margin: '5vh auto' }}>
       <h1>FinCore</h1>
       <p className="muted">Simulated wallet. {mode === 'login' ? 'Sign in' : 'Create an account'}.</p>
       <form onSubmit={submit}>
@@ -82,6 +103,19 @@ function Login({ onDone, expired }: { onDone: (u: any) => void; expired?: boolea
         <button className="primary" disabled={busy}>{busy ? 'Please wait…' : mfaToken ? 'Verify' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
       </form>
       <Msg e={err || (expired ? 'Your session expired. Please sign in again.' : '')} />
+      {demo.enabled && !mfaToken && (
+        <div className="demo">
+          <h2>Try a demo account</h2>
+          <p className="muted">One click, no password. Simulated money only. {busy ? 'Signing in… the free server can take up to 50 seconds to wake up.' : 'Pick a role to see what it can do.'}</p>
+          <div className="demo-grid">
+            {demo.personas.map((p) => (
+              <button key={p.key} type="button" className="ghost demo-btn" disabled={busy} onClick={() => tryDemo(p.key)}>
+                <strong>{p.name}</strong><span className="pill">{ROLE_LABEL[p.role] || p.role}</span><span className="muted">{p.blurb}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {!mfaToken && <p className="muted"><button className="ghost" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setErr(''); }}>{mode === 'login' ? 'Create an account' : 'I already have an account'}</button></p>}
     </div>
   );
@@ -232,7 +266,23 @@ function Payments() {
 function Disputes({ user }: { user: any }) {
   const [rows, setRows] = useState<any[]>([]);
   const [f, setF] = useState({ transactionId: '', reason: '' });
+  const [pw, setPw] = useState('');
   const [msg, setMsg] = useState<{ e?: string; ok?: string }>({});
+  const canDecide = ['finance_admin', 'platform_admin'].includes(user.role);
+  const canReview = ['support_agent', 'finance_admin', 'platform_admin'].includes(user.role);
+  const decide = async (id: string, status: 'investigating' | 'resolved_refund' | 'rejected') => {
+    setMsg({});
+    try {
+      let reauth: string | undefined;
+      if (status === 'resolved_refund') {
+        if (!pw) { setMsg({ e: 'A refund needs your password again (step-up check). Type it in the box above the table.' }); return; }
+        reauth = (await api('/auth/reauth', { method: 'POST', body: { password: pw } })).reauthToken;
+      }
+      await api(`/disputes/${id}`, { method: 'PATCH', body: { status, note: 'Updated from the dashboard' }, reauth });
+      setMsg({ ok: status === 'resolved_refund' ? 'Refund approved. The money was returned through a new ledger entry.' : `Dispute marked ${status}.` });
+      load();
+    } catch (e) { setMsg({ e: errText(e) }); }
+  };
   const load = useCallback(async () => { try { setRows((await api('/disputes')).data); } catch (e) { setMsg({ e: errText(e) }); } }, []);
   useEffect(() => { load(); }, [load]);
   const open = async (e: React.FormEvent) => {
@@ -248,11 +298,18 @@ function Disputes({ user }: { user: any }) {
           <button className="primary">Open dispute</button>
         </form></section>)}
       <section className="card"><h2>Disputes</h2><Msg e={msg.e} ok={msg.ok} />
-        <div className="scroll"><table><thead><tr><th>Opened</th><th>Transaction</th><th>Status</th><th>Reason</th></tr></thead><tbody>
-          {rows.map((d) => (<tr key={d.id}><td>{new Date(d.created_at).toLocaleDateString()}</td><td><code>{String(d.transaction_id).slice(0, 8)}</code></td><td><span className="pill">{d.status}</span></td><td>{d.reason}</td></tr>))}
-          {!rows.length && <tr><td colSpan={4} className="muted">No disputes.</td></tr>}
+        {canDecide && (<div><label htmlFor="dpw">Your password (only needed to approve a refund, a step-up security check)</label><input id="dpw" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></div>)}
+        <div className="scroll"><table><thead><tr><th>Opened</th><th>Transaction</th><th>Status</th><th>Reason</th>{user.role !== 'customer' && <th>Actions</th>}</tr></thead><tbody>
+          {rows.map((d) => (<tr key={d.id}><td>{new Date(d.created_at).toLocaleDateString()}</td><td><code>{String(d.transaction_id).slice(0, 8)}</code></td><td><span className="pill">{d.status}</span></td><td>{d.reason}</td>
+            {user.role !== 'customer' && (<td>{['open', 'investigating'].includes(d.status) && canReview ? (<span className="row-actions">
+              {d.status === 'open' && <button className="ghost" onClick={() => decide(d.id, 'investigating')}>Investigate</button>}
+              {canDecide && <button className="ghost" onClick={() => decide(d.id, 'resolved_refund')}>Refund</button>}
+              {canDecide && <button className="ghost" onClick={() => decide(d.id, 'rejected')}>Reject</button>}
+            </span>) : <span className="muted">-</span>}</td>)}
+          </tr>))}
+          {!rows.length && <tr><td colSpan={5} className="muted">No disputes.</td></tr>}
         </tbody></table></div>
-        {user.role !== 'customer' && <p className="muted">Resolving a dispute needs the finance role and a password re-check; use the API docs (/api/v1/docs) for that step.</p>}
+        {user.role !== 'customer' && !canDecide && <p className="muted">Only finance admins and platform admins can approve a refund or reject a dispute.</p>}
       </section>
     </>
   );

@@ -9,7 +9,7 @@
 Push to GitHub and read the Actions tab
 
 ## Evidence
-**All 4 jobs green on the first push (commit c69f091), confirmed in the GitHub Actions tab.** The same commands were also verified locally: typecheck, 65 API tests with coverage, incident drill, `npm audit --omit=dev` (0 vulnerabilities api and web), web tests and build, 10 pytest.
+**All 4 jobs green on the first push (commit c69f091), confirmed in the GitHub Actions tab.** The same commands were verified locally in a prior capture (typecheck, 72 API tests with coverage, incident drill, `npm audit --omit=dev` (0 vulnerabilities api and web), 6 web tests and build, 10 pytest); **75 API and 7 web test cases are currently present**, pending GitHub Actions verification on the final code.
 
 ## Honest status (core): **Partial**
 Jobs: API (typecheck, tests+coverage, incident drill, dependency audit), web (tsc, tests, build), analytics (pytest), docker-build. **Missing:** secret scanning, image scanning, signed artifacts, staging, approvals, rollback, deployment job.

@@ -9,9 +9,11 @@ import { signAccess, signReauth, signMfaChallenge, verifyToken } from '../auth/t
 import { authenticate } from '../auth/middleware.js';
 import { newSecret, codeFor, verifyCode } from '../auth/totp.js';
 import { audit } from '../ledger/engine.js';
+import { DEMO_PERSONAS, DEMO_KEYS, ensureDemoDataOnce } from '../demo/seedDemo.js';
 
 const registerSchema = z.object({
-  email: z.string().trim().toLowerCase().email().max(254),
+  email: z.string().trim().toLowerCase().email().max(254)
+    .refine((e) => !e.endsWith('@fincore.demo'), 'This email domain is reserved for demo accounts'),
   fullName: z.string().trim().min(2).max(100),
   password: z.string().min(10, 'Password must be at least 10 characters').max(128),
 });
@@ -79,6 +81,27 @@ export function authRoutes(cfg) {
         throw unauthorized('Invalid verification code');
       }
       await audit({ query }, { actorId: user.id, action: 'auth.login_mfa', entityType: 'user', entityId: user.id, requestId: req.id });
+      res.json({ accessToken: signAccess(user, cfg), tokenType: 'Bearer', expiresIn: cfg.accessTokenTtlSeconds,
+        user: { id: user.id, email: user.email, fullName: user.full_name, role: user.role } });
+    } catch (err) { next(err); }
+  });
+
+  // Optional demo login. Disabled unless DEMO_LOGIN_ENABLED=true. It only works for the six fixed @fincore.demo accounts,
+  // which hold simulated money. It skips the password on purpose, so it must never be switched on for real users.
+  const demoLimiter = createRateLimiter({ max: 30, code: 'DEMO_RATE_LIMITED' });
+  r.get('/demo', (_req, res) => {
+    res.json({ enabled: cfg.demoLoginEnabled, personas: cfg.demoLoginEnabled ? DEMO_PERSONAS.map(({ key, role, name, blurb }) => ({ key, role, name, blurb })) : [] });
+  });
+  r.post('/demo-login', demoLimiter, async (req, res, next) => {
+    try {
+      if (!cfg.demoLoginEnabled) throw new AppError(404, 'NOT_FOUND', 'Not found');
+      const { persona } = parse(z.object({ persona: z.enum(DEMO_KEYS) }), req.body);
+      await ensureDemoDataOnce(cfg.demoPassword);
+      const email = DEMO_PERSONAS.find((p) => p.key === persona)!.email;
+      const { rows } = await query('SELECT * FROM users WHERE email=$1', [email]);
+      const user = rows[0];
+      if (!user) throw new AppError(500, 'DEMO_NOT_READY', 'Demo accounts are not ready');
+      await audit({ query }, { actorId: user.id, action: 'auth.demo_login', entityType: 'user', entityId: user.id, requestId: req.id });
       res.json({ accessToken: signAccess(user, cfg), tokenType: 'Bearer', expiresIn: cfg.accessTokenTtlSeconds,
         user: { id: user.id, email: user.email, fullName: user.full_name, role: user.role } });
     } catch (err) { next(err); }

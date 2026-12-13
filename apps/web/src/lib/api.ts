@@ -31,7 +31,14 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && token && !path.startsWith('/auth/login') && !path.startsWith('/auth/register') && !path.startsWith('/auth/mfa')) {
+  if (
+    res.status === 401 &&
+    token &&
+    !path.startsWith('/auth/login') &&
+    !path.startsWith('/auth/register') &&
+    !path.startsWith('/auth/mfa') &&
+    !path.startsWith('/auth/reauth')
+  ) {
     setToken(null);
     onUnauthorized?.();
     throw new ApiError(401, 'SESSION_EXPIRED', 'Your session expired. Please sign in again.');

@@ -1,4 +1,4 @@
-# Requirement checklist (status verified against code and tests, 2026-12-12)
+# Requirement checklist (status verified against code and tests, 2026-12-13)
 
 Legend: **Complete** = implemented and covered by a passing automated test or runnable script. **Partial** = some of it works. **Mocked** = simulated on purpose. **Missing** = not built.
 
@@ -24,8 +24,11 @@ Legend: **Complete** = implemented and covered by a passing automated test or ru
 | 7 | HMAC webhook simulator, signature validation, replay/dup protection | Complete (provider is simulated) | webhook tests |
 | 7 | Incident script: duplicate webhook + reversal | Complete | `npm run incident`, 7/7 |
 | 8 | Dashboard: login, balance, transfer, history, payments | Complete | `apps/web`; manual browser run with screenshots (not an automated test) |
-| 9 | Required tests (funds, duplicates, concurrency, invariant, refunds, webhooks, auth, validation) | Complete | 65 API tests |
+| 9 | Required tests (funds, duplicates, concurrency, invariant, refunds, webhooks, auth, validation) | Complete (prior 72 / 72 passed; 75 test cases present) | 75 API test cases currently present (65 core + 10 demo login; 72 / 72 passed in prior `docs/evidence/` capture, pending GitHub Actions verification on final code) |
 | 10 | docker-compose, CI workflow, README, `.env.example`, docs | Complete as files; **CI builds the 3 images and passes; compose stack not run end to end by me** | files present |
 | 10 | OpenAPI + Postman | Complete (generated from code) | `docs/openapi.json`, contract test checks every documented path has a route |
 | 11 | No secrets committed, separate DB, no floats, immutable ledger | Complete | `.gitignore`, `.env.example` only |
 | 12 | Public repo, live URL, YouTube video, PDF report | **Pending** (owner action) | see `docs/SUBMISSION.md` |
+| extra | One-click demo login (not in the brief) | **Mocked / demo only** (off by default, password bypass for six fixed demo accounts) | `tests/demo-login.test.ts` (10 test cases present, pending GitHub Actions verification), README |
+| extra | Dispute actions in the dashboard (investigate, refund with step-up, reject) | **Partial** | backend endpoints tested in `api.test.ts`; dashboard UI verified only via manual browser run on a clean database (no committed automated UI test or runnable script) |
+| extra | Expired token returns to the login screen | Complete (prior 2 tests; 3 test cases now present) | `apps/web/tests/api-client.test.ts` (3 expired-session/reauth test cases present out of 7 web test cases; pending GitHub Actions verification on final code) |

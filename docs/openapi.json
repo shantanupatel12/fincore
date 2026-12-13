@@ -615,6 +615,103 @@
         }
       }
     },
+    "/auth/demo": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Is the one-click demo login enabled? Lists the demo accounts when it is",
+        "responses": {
+          "200": {
+            "description": "Demo status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/demo-login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Demo only: log in as one of the six fixed demo accounts without a password",
+        "description": "Returns 404 unless the server runs with DEMO_LOGIN_ENABLED=true. Only the fixed @fincore.demo accounts can be used. Never enable on a real system.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "persona"
+                ],
+                "properties": {
+                  "persona": {
+                    "type": "string",
+                    "enum": [
+                      "alice",
+                      "bob",
+                      "support",
+                      "ops",
+                      "finance",
+                      "admin"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "DEMO_RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/me": {
       "get": {
         "tags": [

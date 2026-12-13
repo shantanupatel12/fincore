@@ -9,10 +9,10 @@
 `cd apps/web && npm test && npm run build`; run API + web (README), sign in as `alice@fincore.demo`
 
 ## Evidence
-`docs/evidence/web-tests.txt` (4 tests); `next build` passes; UI driven in a real browser against the real API (login, transfer, AI approve, webhook replay, ops). That browser script is not committed.
+`docs/evidence/web-tests.txt` (6 / 6 passed in prior capture; **7 web test cases currently present**, pending GitHub Actions verification on the final code); `next build` passed prior to final edit; UI driven in a real browser against the real API (login, transfer, AI approve, webhook replay, ops). That browser script is not committed.
 
 ## Honest status (core): **Partial**
-Customer dashboard, ops view (ledger health, risk alerts, audit log), disputes list, states and a "simulated money" banner work. **Gaps:** financial reports are only a statement summary popup; no chart/report page; no automated component or e2e tests in the repo; dispute resolution has no UI (API only); accessibility checked by hand only.
+Customer dashboard, ops view (ledger health, risk alerts, audit log), disputes list, states and a "simulated money" banner work. **Gaps:** financial reports are only a statement summary popup; no chart/report page; no automated component or e2e tests in the repo; dispute actions exist for staff in the Disputes tab (investigate, refund with a password re-check, reject) but there is no case-notes or history view; accessibility checked by hand only.
 
 ## AI / agentic extension: **Partial**
 Assistant panel in the dashboard with loading/error states, an "AI-generated" label, proposal approve/reject. **Gaps:** no streaming, cancellation, feedback/correction; source references are returned by the API but not shown in the UI. The normal workflow works without AI (tested through `AI_ENABLED=false`).

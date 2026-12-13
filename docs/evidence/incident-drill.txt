@@ -1,3 +1,4 @@
+
 === FinCore incident drill (simulated money, local database) ===
 
 PASS  1. 25 parallel transfers of 10 from a balance of 100: exactly 10 succeed  -> 10 succeeded, 15 rejected

@@ -14,6 +14,9 @@ services:
       - { key: WEBHOOK_SIGNING_SECRET, sync: false }
       - { key: CORS_ORIGIN, sync: false }
       - { key: ALLOW_PAYMENT_SIMULATOR, value: "true" }
+      - { key: DEMO_LOGIN_ENABLED, value: "true" }   # demo only: one-click login for simulated demo accounts
+      - { key: ACCESS_TOKEN_TTL_SECONDS, value: "3600" }
+      - { key: SEED_DEMO_PASSWORD, sync: false }      # optional: needed for step-up actions as a demo user
   - type: web
     name: fincore-analytics
     runtime: python

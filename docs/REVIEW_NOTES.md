@@ -12,6 +12,7 @@
 | `apps/api/src/ai/*` | Provider boundary, versioned prompts, tool allowlist |
 | `services/analytics/app/calc.py` | Decimal fee, interest, statement, reconciliation, risk flags |
 | `apps/api/scripts/incident.ts` | Failure drill |
+| `apps/api/src/demo/seedDemo.ts` and `POST /auth/demo-login` in `routes/auth.ts` | Demo accounts and the optional password-less demo login (off unless `DEMO_LOGIN_ENABLED=true`) |
 
 **Be ready to explain:** why locks are taken in id order; why the balance check is after the lock; why a failed request does not keep its idempotency key; why the AI cannot move money; what is mocked (provider, MFA, AI model); what is missing (Redis, pgvector, MCP, LangGraph, backups).
 

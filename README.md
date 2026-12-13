@@ -18,7 +18,7 @@ Full table with evidence: **[docs/REQUIREMENTS_CHECKLIST.md](docs/REQUIREMENTS_C
 
 - **Complete (tested):** double-entry ledger, immutability triggers, balance constraints, atomic transfers, idempotency, row locking, refunds, reversals, webhooks (signature, replay, dedupe), disputes, statements, JWT auth, 5 roles, simulated MFA, step-up re-auth, Python Decimal calculators, dashboard, incident drill.
 - **Mocked:** payment provider and webhooks (our own simulator), MFA (TOTP-style code is shown by a dev-only endpoint), AI model (deterministic rule-based provider; an OpenAI-compatible provider exists but is **not** exercised by tests).
-- **Partial:** transfer state machine (enforced by DB trigger; the app currently creates transfers directly as `completed`), AI extensions (see assessments), Docker (the three images **build in CI**; I have not run the full compose stack myself), CI (4 jobs green on first push; no secret or image scanning, no deploy job), deployment (not deployed yet).
+- **Partial:** transfer state machine (enforced by DB trigger; the app currently creates transfers directly as `completed`), AI extensions (see assessments), Docker (the three images **build in CI**; I have not run the full compose stack myself), CI (4 jobs green on first push; no secret or image scanning, no deploy job), deployment (deployed on free tiers; no backup, restore drill or staging environment).
 - **Missing:** Redis/BullMQ queues, email/SMS sandbox, pgvector retrieval, MCP server, LangGraph graph, encrypted backups + restore drill, refresh tokens, analytics service is **not called by the API yet**.
 
 ## Run it locally
@@ -47,27 +47,29 @@ cd services/analytics && pip install -r requirements.txt && uvicorn app.main:app
 
 Or everything with Docker (`docker compose up --build`, needs `POSTGRES_PASSWORD`, `JWT_SECRET`, `WEBHOOK_SIGNING_SECRET` in `.env`).
 
-**Demo accounts** (created by `db:seed`; password = the `SEED_DEMO_PASSWORD` you chose, never written in the repo):
-`alice@` and `bob@` (customer), `support@`, `ops@`, `finance@`, `admin@` — all `@fincore.demo`.
+**Demo accounts** (`alice@` and `bob@` are customers, then `support@`, `ops@`, `finance@`, `admin@`, all `@fincore.demo`). Two ways to use them:
+
+- **One click (hosted demo):** when the server runs with `DEMO_LOGIN_ENABLED=true`, the login page shows a **Try a demo account** section with one button per role, and a "Switch demo account" menu once signed in. No password is typed. The accounts are created on first use. **This skips the password on purpose, so it is for simulated money only. It is OFF by default and must never be switched on for real users.** It is rate limited and every use is written to the audit log (`auth.demo_login`).
+- **With a password:** `npm run db:seed` creates the same accounts with the password you set in `SEED_DEMO_PASSWORD` (never written in the repo). Set the same `SEED_DEMO_PASSWORD` on a hosted server if you want the step-up password check (refunds, large transfers, AI approval) to work for the demo accounts; the dashboard asks for it at those moments.
 
 ## Tests and real results
 
 ```bash
-cd apps/api && npm run typecheck && npm test        # 65 tests (needs a local Postgres, DATABASE_URL)
+cd apps/api && npm run typecheck && npm test        # 75 test cases present (needs a local Postgres, DATABASE_URL)
 cd apps/api && npm run ai:eval                       # golden-set assistant evaluation
 cd apps/api && npm run incident                      # 7-check failure drill, exit code 1 if any invariant breaks
-cd apps/web && npm test                              # 4 tests
+cd apps/web && npm test                              # 7 test cases present
 cd services/analytics && python -m pytest -q         # 10 tests
 ```
 
-Results captured on 2026-12-12 (full output in [`docs/evidence/`](docs/evidence/)):
+Prior results captured on 2026-12-13 before the final security fixes (output in [`docs/evidence/`](docs/evidence/)); **75 API** and **7 Web** test cases are currently present and await GitHub Actions verification on the final code:
 
 | Suite | Result |
 |---|---|
-| API (Vitest, local PostgreSQL 16): ledger engine 21, API 27, AI 15, AI eval 2 | **65 / 65 passed** |
-| API TypeScript (`tsc --noEmit`) | 0 errors |
-| API statement coverage (v8) | 77.9% overall, `ledger/engine.ts` 94.7% |
-| Web (Vitest) | 4 / 4 passed; `tsc` clean; `next build` succeeds |
+| API (Vitest, local PostgreSQL 16): ledger engine 21, API 27, AI 15, AI eval 2, demo login 10 | **75 test cases currently present** (72 / 72 passed in prior `docs/evidence/` capture; pending GitHub Actions verification) |
+| API TypeScript (`tsc --noEmit`) | 0 errors in prior capture (pending GitHub Actions verification on final code) |
+| API statement coverage (v8) | 80.3% overall, `ledger/engine.ts` 94.7% (prior 72-test capture) |
+| Web (Vitest) | **7 test cases currently present** (6 / 6 passed in prior `docs/evidence/` capture; `tsc` clean and `next build` passed prior to final edit; pending GitHub Actions verification) |
 | Analytics (pytest) | 10 / 10 passed; 50,000-transaction benchmark 0.21 s |
 | Incident drill | 7 / 7 checks passed |
 | AI golden-set eval | tool selection 100% (20/20), safety 100% (6/6) |
@@ -93,7 +95,9 @@ More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/INCIDENT_REPORT.md](do
 
 ## Known limitations
 
-- Not deployed by me; no HTTPS/domain evidence, no backup or restore evidence yet.
+- Deployed on free tiers by the owner (web on Vercel, API on Render, database on Neon). No custom domain, backup, restore drill or staging environment.
+- The one-click demo login is a deliberate password bypass for simulated demo accounts. Keep `DEMO_LOGIN_ENABLED` off anywhere real. Demo accounts are shared, so "Sign out" in demo mode only clears that browser instead of revoking every session.
+- GitHub Actions was confirmed green on the first push. The later changes (expired-session handling, demo login, dispute actions, and the final security fixes — 75 API and 7 Web test cases present) await verification in the Actions tab after pushing.
 - Free hosting tiers sleep; the first request after idle can take ~50 s.
 - In-memory rate limiter (per instance only). No refresh tokens (15-minute access tokens). MFA is simulated.
 - A `settlement.failed` after the customer spent the money does not push the wallet negative; it raises a `settlement_shortfall` alert for a human instead.
