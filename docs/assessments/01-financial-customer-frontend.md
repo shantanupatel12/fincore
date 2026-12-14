@@ -9,7 +9,7 @@
 `cd apps/web && npm test && npm run build`; run API + web (README), sign in as `alice@fincore.demo`
 
 ## Evidence
-11 / 11 web tests pass (`api-client.test.ts` 7, `demo-access.test.tsx` 4); `tsc --noEmit` and `next build` pass; prior `docs/evidence/web-tests.txt` captured 6 / 6; UI driven in a real browser against the real API (login, transfer, AI approve, webhook replay, ops). That browser script is not committed.
+12 / 12 web tests pass (`api-client.test.ts` 8, `demo-access.test.tsx` 4); `tsc --noEmit` and `next build` pass; prior `docs/evidence/web-tests.txt` captured 6 / 6; UI driven in a real browser against the real API (login, transfer, AI approve, webhook replay, ops). That browser script is not committed.
 
 ## Honest status (core): **Partial**
 Customer dashboard, ops view (ledger health, risk alerts, audit log), disputes list, states and a "simulated money" banner work. **Gaps:** financial reports are only a statement summary popup; no chart/report page; no automated component or e2e tests in the repo; dispute actions exist for staff in the Disputes tab (investigate, refund with a password re-check, reject) but there is no case-notes or history view; accessibility checked by hand only.

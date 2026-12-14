@@ -31,4 +31,4 @@ Legend: **Complete** = implemented and covered by a passing automated test or ru
 | 12 | Public repo, live URL, YouTube video, PDF report | **Pending** (owner action) | see `docs/SUBMISSION.md` |
 | extra | One-click demo login (not in the brief) | **Mocked / demo only** (off by default, password bypass for six fixed demo accounts) | `tests/demo-login.test.ts` (13 test cases present, pending GitHub Actions verification), `apps/web/tests/demo-access.test.tsx` (4 passed), README |
 | extra | Dispute actions in the dashboard (investigate, refund with step-up, reject) | **Partial** | backend endpoints tested in `api.test.ts`; dashboard UI verified only via manual browser run on a clean database (no committed automated UI test or runnable script) |
-| extra | Expired token returns to the login screen | Complete | `apps/web/tests/api-client.test.ts` (3 expired-session/reauth tests passed; 11 / 11 total web tests passed) |
+| extra | Expired token returns to the login screen | Complete | `apps/web/tests/api-client.test.ts` (4 expired-session/reauth/logout tests passed; 12 / 12 total web tests passed) |

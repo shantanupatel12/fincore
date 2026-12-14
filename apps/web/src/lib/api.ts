@@ -37,7 +37,8 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
     !path.startsWith('/auth/login') &&
     !path.startsWith('/auth/register') &&
     !path.startsWith('/auth/mfa') &&
-    !path.startsWith('/auth/reauth')
+    !path.startsWith('/auth/reauth') &&
+    !path.startsWith('/auth/logout-all')
   ) {
     setToken(null);
     onUnauthorized?.();

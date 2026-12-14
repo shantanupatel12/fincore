@@ -72,18 +72,18 @@ FinCore includes six fixed `@fincore.demo` accounts (simulated money only; there
 cd apps/api && npm run typecheck && npm test        # 78 test cases present (needs a local Postgres, DATABASE_URL)
 cd apps/api && npm run ai:eval                       # golden-set assistant evaluation
 cd apps/api && npm run incident                      # 7-check failure drill, exit code 1 if any invariant breaks
-cd apps/web && npm test                              # 11 tests
+cd apps/web && npm test                              # 12 tests
 cd services/analytics && python -m pytest -q         # 10 tests
 ```
 
-Prior full-stack results were captured on 2026-12-13 before the latest security and demo-UI updates (in [`docs/evidence/`](docs/evidence/)); **78 API** test cases are currently present awaiting PostgreSQL/GitHub Actions verification, while **11 Web** tests and TypeScript checks ran locally after the final edit:
+Prior full-stack results were captured on 2026-12-13 before the latest security and demo-UI updates (in [`docs/evidence/`](docs/evidence/)); **78 API** test cases are currently present awaiting PostgreSQL/GitHub Actions verification, while **12 Web** tests and TypeScript checks ran locally after the final edit:
 
 | Suite | Result |
 |---|---|
 | API (Vitest, local PostgreSQL 16): ledger engine 21, API 27, AI 15, AI eval 2, demo login 13 | **78 test cases currently present** (72 / 72 passed in prior `docs/evidence/` capture; pending GitHub Actions verification) |
 | API TypeScript (`tsc --noEmit`) | **0 errors** (verified locally) |
 | API statement coverage (v8) | 80.3% overall, `ledger/engine.ts` 94.7% (prior 72-test capture) |
-| Web (Vitest) | **11 / 11 passed** (`api-client.test.ts` 7, `demo-access.test.tsx` 4); `tsc --noEmit` 0 errors |
+| Web (Vitest) | **12 / 12 passed** (`api-client.test.ts` 8, `demo-access.test.tsx` 4); `tsc --noEmit` 0 errors |
 | Analytics (pytest) | 10 / 10 passed; 50,000-transaction benchmark 0.21 s |
 | Incident drill | 7 / 7 checks passed |
 | AI golden-set eval | tool selection 100% (20/20), safety 100% (6/6) |

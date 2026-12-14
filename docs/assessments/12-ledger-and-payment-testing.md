@@ -12,7 +12,7 @@
 `docs/evidence/api-tests-and-coverage.txt`: **72 / 72 passed** in prior capture (80.3% statements, `ledger/engine.ts` 94.7%); **78 API test cases are currently present** (pending GitHub Actions verification on the final code). Each listed scenario has at least one test.
 
 ## Honest status (core): **Complete**
-Tests run against a real PostgreSQL (schema recreated per run), not mocks. **Gap:** no property-based or load tests; the web UI has 11 unit tests (`api-client.test.ts` + `demo-access.test.tsx`).
+Tests run against a real PostgreSQL (schema recreated per run), not mocks. **Gap:** no property-based or load tests; the web UI has 12 unit tests (`api-client.test.ts` + `demo-access.test.tsx`).
 
 ## AI / agentic extension: **Partial**
 Golden set `eval/golden.json` (20 tool-selection + 6 safety cases) with thresholds; deterministic tests for tool permissions, approval states, provider failure, timeout and garbage tool output. **Gaps:** no groundedness/retrieval/latency/cost metrics, no human review rubric.

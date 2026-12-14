@@ -65,4 +65,12 @@ describe('expired session handling', () => {
     expect(handler).toHaveBeenCalledOnce();
     vi.unstubAllGlobals(); setUnauthorizedHandler(null); setToken(null);
   });
+  it('does not trigger SESSION_EXPIRED if POST /auth/logout-all returns 401', async () => {
+    setToken('expired-token');
+    const handler = vi.fn(); setUnauthorizedHandler(handler);
+    vi.stubGlobal('fetch', reply(401, { error: { code: 'UNAUTHENTICATED', message: 'Invalid or expired token' } }));
+    await expect(api('/auth/logout-all', { method: 'POST' })).rejects.toMatchObject({ status: 401, code: 'UNAUTHENTICATED' });
+    expect(handler).not.toHaveBeenCalled();
+    vi.unstubAllGlobals(); setUnauthorizedHandler(null); setToken(null);
+  });
 });
